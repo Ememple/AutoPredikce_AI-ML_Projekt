@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auto Predikce</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script>
+        // Funkce pro zobrazení/skrytí tabulkových parametrů
+        function prepniRezim() {
+            var rezim = document.querySelector('input[name="rezim"]:checked').value;
+            var parametryDiv = document.getElementById('parametry-auta');
+            var inputs = parametryDiv.querySelectorAll('input, select');
+
+            if (rezim === 'cena') {
+                parametryDiv.classList.remove('d-none');
+                inputs.forEach(input => input.required = true);
+            } else {
+                parametryDiv.classList.add('d-none');
+                inputs.forEach(input => input.required = false);
+            }
+        }
+    </script>
+</head>
+<body class="bg-light">
+    <div class="container mt-5 mb-5">
+        <h1 class="text-center mb-4 fw-bold">Auto Predikce</h1>
+
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+
+                <div class="">
+                    <div class="card-body p-4">
+                        <form method="POST" enctype="multipart/form-data">
+
+                            <div class="mb-4 text-center">
+                                <h5 class="fw-bold text-secondary mb-3">Vyberte akci</h5>
+                                <div class="btn-group w-100" role="group">
+                                    <input type="radio" class="btn-check" name="rezim" id="rezim-znacka" value="znacka" autocomplete="off" checked onchange="prepniRezim()">
+                                    <label class="btn btn-outline-primary fw-bold" for="rezim-znacka">Určit značku značku</label>
+
+                                    <input type="radio" class="btn-check" name="rezim" id="rezim-cena" value="cena" autocomplete="off" onchange="prepniRezim()">
+                                    <label class="btn btn-outline-primary fw-bold" for="rezim-cena">Predikovat cenu</label>
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="foto" class="form-label fw-bold">Nahrajte fotku auta:</label>
+                                <input class="form-control" type="file" id="foto" name="foto" accept="image/*" required>
+                            </div>
+
+                            <div id="parametry-auta" class="d-none bg-light border p-3 rounded mb-4">
+                                <h6 class="fw-bold mb-3"><small>Vyplňte technický stav:</small></h6>
+                                <div class="row g-2">
+                                    <div class="col-md-6">
+                                        <input type="text" class="form-control" name="znacka" placeholder="Značka">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <input type="text" class="form-control" name="model" placeholder="Model">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <input type="number" min="1950" class="form-control" name="rok" placeholder="Rok výroby">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <input type="number" min="0" class="form-control" name="najezd" placeholder="Nájezd v KM">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <input type="number" min="0" class="form-control" name="vykon" placeholder="Výkon v kW">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <select class="form-select" name="palivo">
+                                            <option value="" disabled selected>Palivo</option>
+                                            <option value="Benzín">Benzín</option>
+                                            <option value="Diesel">Diesel</option>
+                                            <option value="Elektro">Elektro</option>
+                                            <option value="Hybrid">Hybrid</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <select class="form-select" name="pohon">
+                                            <option value="" disabled selected>Pohon</option>
+                                            <option value="4x2">Pohon 4x2</option>
+                                            <option value="4x4">Pohon 4x4</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <select class="form-select" name="prevodovka">
+                                            <option value="" disabled selected>Převodovka</option>
+                                            <option value="Manuální">Manuál</option>
+                                            <option value="Automatická">Automat</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-success btn-lg w-100 fw-bold">Predikovat cenu</button>
+                        </form>
+                    </div>
+                </div>
+
+                {% if chyba %}
+                <div class="alert alert-danger shadow-sm">{{ chyba }}</div>
+                {% endif %}
+
+                {% if vysledky_znacka %}
+                <div class="overflow-hidden text-center p-4">
+                    <img src="data:image/jpeg;base64,{{ obrazek }}" class="img-fluid rounded shadow-sm mb-4 mx-auto" style="max-height: 250px; object-fit: cover;">
+                    <h5 class="text-muted">Podle fotky je toto auto značky:</h5>
+                    <h2 class="text-primary fw-bold mb-4 text-uppercase">{{ vysledky_znacka[0].auto }} <br><small class="text-muted fs-5">({{ vysledky_znacka[0].sance }} %)</small></h2>
+                    <ul class="list-group text-start mx-auto w-100">
+                        <li class="list-group-item bg-light fw-bold text-muted text-center">Další možné tipy:</li>
+                        {% for typ in vysledky_znacka[1:] %}
+                        <li class="list-group-item d-flex justify-content-between">
+                            {{ typ.auto }} <span class="badge bg-secondary rounded-pill">{{ typ.sance }} %</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                {% if vysledek_cena %}
+                <div class="card shadow border-0 overflow-hidden text-center p-4 border-top border-success border-5">
+                    <img src="data:image/jpeg;base64,{{ obrazek }}" class="img-fluid rounded shadow-sm mb-3 mx-auto" style="max-height: 250px; object-fit: cover;">
+                    <span class="text-muted text-uppercase fw-bold">Odhadovaná tržní cena pro {{ info['Znacka'] }} {{ info['Model'] }}</span>
+                    <h1 class="text-success fw-bold display-4 my-2">{{ vysledek_cena }}</h1>
+                    <p class="text-muted small">Podle parametrů: {{ info['Rok'] }}, {{ info['Najezd_KM'] }} km, {{ info['Vykon_kW'] }} kW, {{ info['Palivo'] }}</p>
+                </div>
+                {% endif %}
+
+            </div>
+        </div>
+    </div>
+</body>
+</html>
